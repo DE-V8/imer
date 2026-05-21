@@ -21,7 +21,8 @@ function createMainWindow() {
   mainWindow = new BrowserWindow({
     width: 800,
     height: 600,
-    titleBarStyle: 'hidden', // Give it a modern frameless look but with standard window controls
+    frame: false,
+    transparent: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: true,
@@ -101,6 +102,14 @@ ipcMain.on('window-close', () => {
 
 ipcMain.on('window-minimize', () => {
   mainWindow?.minimize()
+})
+
+ipcMain.on('window-maximize', () => {
+  if (mainWindow?.isMaximized()) {
+    mainWindow?.unmaximize()
+  } else {
+    mainWindow?.maximize()
+  }
 })
 
 ipcMain.on('launch-widget', () => {

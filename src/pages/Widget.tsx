@@ -9,6 +9,17 @@ export default function Widget() {
   const [isBreak, setIsBreak] = useState(false)
   const [widgetSize, setWidgetSize] = useState<WidgetSize>('md')
   const [showSizes, setShowSizes] = useState(false)
+  const [widgetShape, setWidgetShape] = useState(localStorage.getItem('widgetShape') || 'square')
+  const [timerStyle, setTimerStyle] = useState(localStorage.getItem('widgetTimerStyle') || 'circular')
+
+  useEffect(() => {
+    const handleStorage = () => {
+      setWidgetShape(localStorage.getItem('widgetShape') || 'square')
+      setTimerStyle(localStorage.getItem('widgetTimerStyle') || 'circular')
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
+  }, [])
 
   useEffect(() => {
     let interval: number | undefined
@@ -49,22 +60,34 @@ export default function Widget() {
   const handleResize = (size: WidgetSize) => {
     setWidgetSize(size)
     setShowSizes(false)
+    const isCircle = widgetShape === 'circle'
     if (size === 'sm') {
-      window.ipcRenderer.send('resize-widget', 220, 300)
+      window.ipcRenderer.send('resize-widget', isCircle ? 260 : 220, isCircle ? 260 : 300)
     } else if (size === 'md') {
-      window.ipcRenderer.send('resize-widget', 300, 400)
+      window.ipcRenderer.send('resize-widget', isCircle ? 360 : 300, isCircle ? 360 : 400)
     } else if (size === 'lg') {
-      window.ipcRenderer.send('resize-widget', 400, 500)
+      window.ipcRenderer.send('resize-widget', isCircle ? 460 : 400, isCircle ? 460 : 500)
     }
+  }
+
+  // Update window size when shape changes to ensure circle gets a square aspect ratio window
+  useEffect(() => {
+    handleResize(widgetSize)
+  }, [widgetShape]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const getTimerFontClass = () => {
+    if (timerStyle === 'pixel') return 'font-["Press_Start_2P"] tracking-tighter'
+    if (timerStyle === 'digital') return 'font-["Share_Tech_Mono"] tracking-widest'
+    return 'font-sans'
   }
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen p-2">
       {/* Widget Container */}
-      <div className="bg-card shadow-2xl rounded-3xl border border-border flex flex-col items-center w-full h-full overflow-hidden relative">
+      <div className={`bg-card shadow-2xl border border-border flex flex-col items-center w-full h-full overflow-hidden relative ${widgetShape === 'circle' ? 'rounded-full' : 'rounded-3xl'}`}>
         
         {/* Top Drag Handle Bar */}
-        <div className="w-full bg-brand-100/50 flex items-center justify-between p-2 drag-region">
+        <div className={`w-full bg-brand-100/50 flex items-center justify-between p-2 drag-region ${widgetShape === 'circle' ? 'px-8 pt-6 bg-transparent absolute top-0 z-10' : ''}`}>
           <div className="relative no-drag-region">
             <button 
               onClick={() => setShowSizes(!showSizes)}
@@ -74,7 +97,7 @@ export default function Widget() {
               <LayoutTemplate size={16} />
             </button>
             {showSizes && (
-              <div className="absolute top-full left-0 mt-1 bg-background border border-border shadow-lg rounded-xl flex flex-col overflow-hidden z-10">
+              <div className="absolute top-full left-0 mt-1 bg-background border border-border shadow-lg rounded-xl flex flex-col overflow-hidden z-20">
                 <button onClick={() => handleResize('sm')} className={`px-4 py-2 text-sm hover:bg-muted ${widgetSize === 'sm' ? 'bg-primary/10 text-primary font-bold' : ''}`}>Small</button>
                 <button onClick={() => handleResize('md')} className={`px-4 py-2 text-sm hover:bg-muted ${widgetSize === 'md' ? 'bg-primary/10 text-primary font-bold' : ''}`}>Medium</button>
                 <button onClick={() => handleResize('lg')} className={`px-4 py-2 text-sm hover:bg-muted ${widgetSize === 'lg' ? 'bg-primary/10 text-primary font-bold' : ''}`}>Large</button>
@@ -93,15 +116,16 @@ export default function Widget() {
         </div>
 
         {/* Content area */}
-        <div className={`flex flex-col items-center justify-center flex-1 w-full no-drag-region ${widgetSize === 'sm' ? 'p-4 gap-4' : 'p-8 gap-6'}`}>
-          <h1 className={`${widgetSize === 'sm' ? 'text-lg' : widgetSize === 'lg' ? 'text-3xl' : 'text-2xl'} font-bold text-primary`}>
+        <div className={`flex flex-col items-center justify-center flex-1 w-full no-drag-region ${widgetSize === 'sm' ? 'p-4 gap-4' : 'p-8 gap-6'} ${widgetShape === 'circle' ? 'mt-8' : ''}`}>
+          <h1 className={`${widgetSize === 'sm' ? 'text-lg' : widgetSize === 'lg' ? 'text-3xl' : 'text-2xl'} font-bold text-primary ${timerStyle === 'pixel' ? 'font-["Press_Start_2P"] text-[0.6em]' : ''}`}>
             {isBreak ? 'Break Time!' : 'Focus Mode'}
           </h1>
           
-          <div className={`relative flex items-center justify-center rounded-full border-4 border-secondary bg-background shadow-inner
-            ${widgetSize === 'sm' ? 'w-32 h-32' : widgetSize === 'lg' ? 'w-64 h-64 border-8' : 'w-48 h-48'}
+          <div className={`relative flex items-center justify-center bg-background 
+            ${timerStyle === 'circular' ? 'border-4 border-secondary shadow-inner rounded-full' : 'rounded-2xl border border-border shadow-sm'}
+            ${widgetSize === 'sm' ? (timerStyle === 'circular' ? 'w-24 h-24' : 'px-4 py-2') : widgetSize === 'lg' ? (timerStyle === 'circular' ? 'w-56 h-56 border-8' : 'px-10 py-6') : (timerStyle === 'circular' ? 'w-40 h-40' : 'px-8 py-4')}
           `}>
-            <div className={`${widgetSize === 'sm' ? 'text-3xl' : widgetSize === 'lg' ? 'text-6xl' : 'text-5xl'} font-bold text-foreground`}>
+            <div className={`${getTimerFontClass()} ${widgetSize === 'sm' ? 'text-2xl' : widgetSize === 'lg' ? 'text-6xl' : 'text-4xl'} font-bold text-foreground`}>
               {formatTime(timeLeft)}
             </div>
           </div>
@@ -111,13 +135,13 @@ export default function Widget() {
               onClick={toggleTimer}
               className={`${widgetSize === 'sm' ? 'p-3' : widgetSize === 'lg' ? 'p-6' : 'p-4'} rounded-full bg-primary text-primary-foreground hover:bg-brand-600 transition shadow-lg hover:-translate-y-1 active:translate-y-0`}
             >
-              {isActive ? <Pause size={widgetSize === 'sm' ? 20 : widgetSize === 'lg' ? 32 : 24} /> : <Play size={widgetSize === 'sm' ? 20 : widgetSize === 'lg' ? 32 : 24} />}
+              {isActive ? <Pause size={widgetSize === 'sm' ? 16 : widgetSize === 'lg' ? 32 : 24} /> : <Play size={widgetSize === 'sm' ? 16 : widgetSize === 'lg' ? 32 : 24} />}
             </button>
             <button 
               onClick={resetTimer}
               className={`${widgetSize === 'sm' ? 'p-3' : widgetSize === 'lg' ? 'p-6' : 'p-4'} rounded-full bg-secondary text-secondary-foreground hover:bg-brand-200 transition shadow-md hover:-translate-y-1 active:translate-y-0`}
             >
-              <RotateCcw size={widgetSize === 'sm' ? 20 : widgetSize === 'lg' ? 32 : 24} />
+              <RotateCcw size={widgetSize === 'sm' ? 16 : widgetSize === 'lg' ? 32 : 24} />
             </button>
           </div>
         </div>
