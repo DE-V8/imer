@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #fef1f8;
+  --color-brand-100: #fee5f3;
+  --color-brand-200: #ffcce8;
+  --color-brand-300: #ffa3d5;
+  --color-brand-400: #ff6bb9;
+  --color-brand-500: #ff389c;
+  --color-brand-600: #f4157f;
+  --color-brand-700: #d40766;
+  --color-brand-800: #af0955;
+  --color-brand-900: #910d49;
+  --color-brand-950: #5a0229;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+}
+
+@layer base {
+  :root {
+    --background: #fff0f5;
+    --foreground: #4a0e2e;
+    --card: #ffffff;
+    --card-foreground: #4a0e2e;
+    --border: #ffcce8;
+    --primary: #ff389c;
+    --primary-foreground: #ffffff;
+    --secondary: #ffcce8;
+    --secondary-foreground: #910d49;
+    --accent: #ffa3d5;
+    --accent-foreground: #5a0229;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --ring: #ff389c;
+    --radius: 1rem;
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', sans-serif; /* A cute playful font for anime/pixel feel */
+  }
+
+  .dark {
+    --background: #2d1b2e;
+    --foreground: #fef1f8;
+    --card: #3e2640;
+    --card-foreground: #fef1f8;
+    --border: #5a385d;
+    --primary: #ff6bb9;
+    --primary-foreground: #ffffff;
+    --secondary: #5a385d;
+    --secondary-foreground: #ffcce8;
+    --accent: #910d49;
+    --accent-foreground: #fef1f8;
+    --ring: #ff6bb9;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    margin: 0;
+    padding: 0;
+    overflow: hidden; /* Hide scrollbars for the widget */
+    background-color: transparent !important; /* Allow Electron window transparency */
+  }
+}
+
+/* Draggable app region */
+.drag-region {
+  -webkit-app-region: drag;
+}
+
+.no-drag-region {
+  -webkit-app-region: no-drag;
+}
