@@ -7,7 +7,7 @@ export default function Widget() {
   const [timeLeft, setTimeLeft] = useState(25 * 60)
   const [isActive, setIsActive] = useState(false)
   const [isBreak, setIsBreak] = useState(false)
-  const [widgetSize, setWidgetSize] = useState<WidgetSize>('md')
+  const [widgetSize, setWidgetSize] = useState<WidgetSize>((localStorage.getItem('widgetSize') as WidgetSize) || 'md')
   const [showSizes, setShowSizes] = useState(false)
   const [widgetShape, setWidgetShape] = useState(localStorage.getItem('widgetShape') || 'square')
   const [timerStyle, setTimerStyle] = useState(localStorage.getItem('widgetTimerStyle') || 'circular')
@@ -16,10 +16,15 @@ export default function Widget() {
     const handleStorage = () => {
       setWidgetShape(localStorage.getItem('widgetShape') || 'square')
       setTimerStyle(localStorage.getItem('widgetTimerStyle') || 'circular')
+      
+      const newSize = (localStorage.getItem('widgetSize') as WidgetSize) || 'md'
+      if (newSize !== widgetSize) {
+        setWidgetSize(newSize)
+      }
     }
     window.addEventListener('storage', handleStorage)
     return () => window.removeEventListener('storage', handleStorage)
-  }, [])
+  }, [widgetSize])
 
   useEffect(() => {
     let interval: number | undefined
@@ -70,10 +75,10 @@ export default function Widget() {
     }
   }
 
-  // Update window size when shape changes to ensure circle gets a square aspect ratio window
+  // Update window size when shape or size changes
   useEffect(() => {
     handleResize(widgetSize)
-  }, [widgetShape]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [widgetShape, widgetSize]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const getTimerFontClass = () => {
     if (timerStyle === 'pixel') return 'font-["Press_Start_2P"] tracking-tighter'
@@ -82,46 +87,45 @@ export default function Widget() {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen p-2">
+    <div className="h-screen w-screen flex items-center justify-center p-2 overflow-hidden bg-transparent">
       {/* Widget Container */}
-      <div className={`bg-card shadow-2xl border border-border flex flex-col items-center w-full h-full overflow-hidden relative ${widgetShape === 'circle' ? 'rounded-full' : 'rounded-3xl'}`}>
+      <div className={`bg-card shadow-2xl border border-border flex flex-col items-center justify-center relative group drag-region ${widgetShape === 'circle' ? 'rounded-full aspect-square h-full' : 'rounded-3xl w-full h-full'}`}>
         
-        {/* Top Drag Handle Bar */}
-        <div className={`w-full bg-brand-100/50 flex items-center justify-between p-2 drag-region ${widgetShape === 'circle' ? 'px-8 pt-6 bg-transparent absolute top-0 z-10' : ''}`}>
+        {/* Floating Controls (Appear on hover) */}
+        <div className={`absolute top-0 left-0 w-full flex items-center justify-between p-4 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 ${widgetShape === 'circle' ? 'pt-8 px-10' : ''}`}>
           <div className="relative no-drag-region">
             <button 
               onClick={() => setShowSizes(!showSizes)}
-              className="text-brand-500 hover:text-brand-700 hover:bg-brand-200/50 p-1 rounded-full transition-colors"
+              className="text-muted-foreground hover:text-foreground bg-background/50 hover:bg-background/80 backdrop-blur-sm p-1.5 rounded-full transition-colors shadow-sm border border-border/50"
               title="Resize Widget"
             >
               <LayoutTemplate size={16} />
             </button>
             {showSizes && (
-              <div className="absolute top-full left-0 mt-1 bg-background border border-border shadow-lg rounded-xl flex flex-col overflow-hidden z-20">
+              <div className="absolute top-full left-0 mt-2 bg-background border border-border shadow-xl rounded-xl flex flex-col overflow-hidden z-30 min-w-[100px]">
                 <button onClick={() => handleResize('sm')} className={`px-4 py-2 text-sm hover:bg-muted ${widgetSize === 'sm' ? 'bg-primary/10 text-primary font-bold' : ''}`}>Small</button>
                 <button onClick={() => handleResize('md')} className={`px-4 py-2 text-sm hover:bg-muted ${widgetSize === 'md' ? 'bg-primary/10 text-primary font-bold' : ''}`}>Medium</button>
                 <button onClick={() => handleResize('lg')} className={`px-4 py-2 text-sm hover:bg-muted ${widgetSize === 'lg' ? 'bg-primary/10 text-primary font-bold' : ''}`}>Large</button>
               </div>
             )}
           </div>
-          <div className="text-brand-400 opacity-80 hover:opacity-100 transition-opacity">
-            <GripHorizontal size={20} />
-          </div>
+          
           <button 
             onClick={closeWidget}
-            className="text-brand-500 hover:text-brand-700 hover:bg-brand-200/50 p-1 rounded-full transition-colors no-drag-region"
+            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 bg-background/50 backdrop-blur-sm p-1.5 rounded-full transition-colors shadow-sm border border-border/50 no-drag-region"
+            title="Close Widget"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Content area */}
-        <div className={`flex flex-col items-center justify-center flex-1 w-full no-drag-region ${widgetSize === 'sm' ? 'p-4 gap-4' : 'p-8 gap-6'} ${widgetShape === 'circle' ? 'mt-8' : ''}`}>
-          <h1 className={`${widgetSize === 'sm' ? 'text-lg' : widgetSize === 'lg' ? 'text-3xl' : 'text-2xl'} font-bold text-primary ${timerStyle === 'pixel' ? 'font-["Press_Start_2P"] text-[0.6em]' : ''}`}>
+        <div className={`flex flex-col items-center justify-center flex-1 w-full z-10 ${widgetSize === 'sm' ? 'gap-3' : 'gap-6'}`}>
+          <h1 className={`${widgetSize === 'sm' ? 'text-base' : widgetSize === 'lg' ? 'text-3xl' : 'text-xl'} font-bold text-primary ${timerStyle === 'pixel' ? 'font-["Press_Start_2P"] text-[0.6em]' : ''} no-drag-region cursor-default`}>
             {isBreak ? 'Break Time!' : 'Focus Mode'}
           </h1>
           
-          <div className={`relative flex items-center justify-center bg-background 
+          <div className={`relative flex items-center justify-center bg-background no-drag-region
             ${timerStyle === 'circular' ? 'border-4 border-secondary shadow-inner rounded-full' : 'rounded-2xl border border-border shadow-sm'}
             ${widgetSize === 'sm' ? (timerStyle === 'circular' ? 'w-24 h-24' : 'px-4 py-2') : widgetSize === 'lg' ? (timerStyle === 'circular' ? 'w-56 h-56 border-8' : 'px-10 py-6') : (timerStyle === 'circular' ? 'w-40 h-40' : 'px-8 py-4')}
           `}>
@@ -130,16 +134,16 @@ export default function Widget() {
             </div>
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex gap-4 no-drag-region">
             <button 
               onClick={toggleTimer}
-              className={`${widgetSize === 'sm' ? 'p-3' : widgetSize === 'lg' ? 'p-6' : 'p-4'} rounded-full bg-primary text-primary-foreground hover:bg-brand-600 transition shadow-lg hover:-translate-y-1 active:translate-y-0`}
+              className={`${widgetSize === 'sm' ? 'p-3' : widgetSize === 'lg' ? 'p-6' : 'p-4'} rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-lg hover:-translate-y-1 active:translate-y-0`}
             >
               {isActive ? <Pause size={widgetSize === 'sm' ? 16 : widgetSize === 'lg' ? 32 : 24} /> : <Play size={widgetSize === 'sm' ? 16 : widgetSize === 'lg' ? 32 : 24} />}
             </button>
             <button 
               onClick={resetTimer}
-              className={`${widgetSize === 'sm' ? 'p-3' : widgetSize === 'lg' ? 'p-6' : 'p-4'} rounded-full bg-secondary text-secondary-foreground hover:bg-brand-200 transition shadow-md hover:-translate-y-1 active:translate-y-0`}
+              className={`${widgetSize === 'sm' ? 'p-3' : widgetSize === 'lg' ? 'p-6' : 'p-4'} rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-all shadow-md hover:-translate-y-1 active:translate-y-0`}
             >
               <RotateCcw size={widgetSize === 'sm' ? 16 : widgetSize === 'lg' ? 32 : 24} />
             </button>

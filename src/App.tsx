@@ -7,6 +7,10 @@ function App() {
   const [theme, setTheme] = useState(localStorage.getItem('widgetTheme') || 'sakura')
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
+
+  useEffect(() => {
     const handleStorage = () => {
       setTheme(localStorage.getItem('widgetTheme') || 'sakura')
     }
@@ -15,14 +19,12 @@ function App() {
   }, [])
 
   return (
-    <div data-theme={theme} className="w-full h-screen overflow-hidden bg-transparent">
-      <HashRouter>
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/widget" element={<Widget />} />
-        </Routes>
-      </HashRouter>
-    </div>
+    <HashRouter>
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/widget" element={<Widget />} />
+      </Routes>
+    </HashRouter>
   )
 }
 
